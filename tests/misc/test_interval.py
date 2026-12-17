@@ -151,15 +151,32 @@ def test_find_continuous_intervals(args, expected):
         pytest.param(
             (
                 pd.IntervalIndex.from_arrays(
-                    pd.DatetimeIndex([], tz="UTC"),
-                    pd.DatetimeIndex([], tz="UTC"),
+                    pd.DatetimeIndex([], dtype="datetime64[ns, UTC]"),
+                    pd.DatetimeIndex([], dtype="datetime64[ns, UTC]"),
                 ),
             ),
-            pd.IntervalIndex.from_arrays(
-                pd.DatetimeIndex([], tz="UTC"),
-                pd.DatetimeIndex([], tz="UTC"),
-            ),
+            pd.IntervalIndex([], dtype=pd.IntervalDtype("datetime64[ns, UTC]")),
             id="empty_datetime_intervals",
+        ),
+        pytest.param(
+            (
+                pd.IntervalIndex.from_arrays(
+                    pd.DatetimeIndex([], dtype="datetime64[us, UTC]"),
+                    pd.DatetimeIndex([], dtype="datetime64[us, UTC]"),
+                ),
+            ),
+            pd.IntervalIndex([], dtype=pd.IntervalDtype("datetime64[us, UTC]")),
+            id="empty_datetime_us_intervals",
+        ),
+        pytest.param(
+            (
+                pd.IntervalIndex.from_arrays(
+                    pd.DatetimeIndex([], dtype="datetime64[s, UTC]"),
+                    pd.DatetimeIndex([], dtype="datetime64[s, UTC]"),
+                ),
+            ),
+            pd.IntervalIndex([], dtype=pd.IntervalDtype("datetime64[s, UTC]")),
+            id="empty_datetime_s_intervals",
         ),
         pytest.param(
             (
