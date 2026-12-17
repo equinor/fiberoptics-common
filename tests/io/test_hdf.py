@@ -26,6 +26,26 @@ def test_hdf_roundtrip_preserves_timestamps_and_nanosecond_storage(tmp_path, uni
     loaded_df, loaded_metadata = read_hdf(filepath)
 
     assert loaded_metadata == metadata
+    assert loaded_df.index.dtype == pd.DatetimeTZDtype(unit="ns", tz="UTC")
     assert list(loaded_df.index) == list(index)
     np.testing.assert_array_equal(loaded_df.values, df.values)
     assert list(loaded_df.columns) == list(df.columns)
+
+
+def test_write_hdf_non_datetime_index(tmp_path):
+    filepath = str(tmp_path / "sample_int_index.h5")
+    index = pd.Index([10, 20, 30])
+    df = pd.DataFrame(
+        np.arange(6, dtype=float).reshape(3, 2),
+        index=index,
+        columns=[0, 1],
+    )
+    metadata = {"source": "synthetic"}
+
+    write_hdf(filepath, df, metadata)
+
+    with h5py.File(filepath, mode="r") as file:
+        np.testing.assert_array_equal(file["index"][:], np.array([10, 20, 30]))
+        np.testing.assert_array_equal(file["values"][:], df.values)
+        np.testing.assert_array_equal(file["columns"][:], np.array([0, 1]))
+        assert dict(file.attrs) == metadata

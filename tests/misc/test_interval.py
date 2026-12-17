@@ -647,6 +647,13 @@ def test_deserialize_interval_index(input, expected):
         ),
         pytest.param(
             pd.IntervalIndex.from_arrays(
+                pd.date_range("2024-01-01 00:00:00", periods=3, freq="1s", tz="UTC").as_unit("ms"),
+                pd.date_range("2024-01-01 00:00:01", periods=3, freq="1s", tz="UTC").as_unit("ms"),
+            ),
+            id="continuous_datetime_ms_timezone",
+        ),
+        pytest.param(
+            pd.IntervalIndex.from_arrays(
                 pd.date_range("2024-01-01 00:00:00", periods=3, freq="1s", tz="UTC").as_unit("s"),
                 pd.date_range("2024-01-01 00:00:01", periods=3, freq="1s", tz="UTC").as_unit("s"),
             ),
@@ -694,6 +701,19 @@ def test_serialize_deserialize_interval_index_non_ns_roundtrip(intervals):
                 closed="left",
             ),
             id="range_datetime_us_timezone",
+        ),
+        pytest.param(
+            dict(
+                start=1704067200_000_000_000,
+                end=1704067203_000_000_000,
+                freq=1_000_000_000,
+                dtype="interval[datetime64[ms, UTC], right]",
+            ),
+            pd.IntervalIndex.from_arrays(
+                pd.date_range("2024-01-01 00:00:00", periods=3, freq="1s", tz="UTC").as_unit("ms"),
+                pd.date_range("2024-01-01 00:00:01", periods=3, freq="1s", tz="UTC").as_unit("ms"),
+            ),
+            id="range_datetime_ms_timezone",
         ),
         pytest.param(
             dict(
