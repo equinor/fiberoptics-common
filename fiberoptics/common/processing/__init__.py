@@ -104,7 +104,7 @@ def median_depth_filter(df: pd.DataFrame, length: int) -> pd.DataFrame:
         The median depth filtered dataframe
 
     """
-    return df.rolling(length, center=True, min_periods=1, axis=1).median()
+    return df.T.rolling(length, center=True, min_periods=1).median().T
 
 
 def depth_aggregation(df: pd.DataFrame, aggregation_window: int = 0, aggregation_function: str = "median") -> pd.DataFrame:

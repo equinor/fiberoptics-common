@@ -79,8 +79,10 @@ def write_hdf(filepath: str, df: pd.DataFrame, metadata: dict):
     """
     os.makedirs(os.path.dirname(filepath), exist_ok=True)
     with h5py.File(filepath, mode="w") as file:
+        # Store datetime indexes as int64 nanoseconds for backward compatibility with read_hdf.
+        index_data = df.index.as_unit("ns").asi8 if isinstance(df.index, pd.DatetimeIndex) else df.index.to_numpy()
         file.create_dataset("values", data=df.values)
-        file.create_dataset("index", data=df.index.view(int))
+        file.create_dataset("index", data=index_data)
         file.create_dataset("columns", data=df.columns)
         for k, v in metadata.items():
             file.attrs[k] = v

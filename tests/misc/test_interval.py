@@ -153,7 +153,10 @@ def test_find_continuous_intervals(args, expected):
                     pd.DatetimeIndex([], tz="UTC"),
                 ),
             ),
-            pd.IntervalIndex([], dtype=pd.IntervalDtype("datetime64[ns, UTC]")),
+            pd.IntervalIndex.from_arrays(
+                pd.DatetimeIndex([], tz="UTC"),
+                pd.DatetimeIndex([], tz="UTC"),
+            ),
             id="empty_datetime_intervals",
         ),
         pytest.param(
@@ -387,7 +390,7 @@ def test_with_interval_cache(mocker: MockerFixture, args_list, expected):
             id="empty_datetime",
         ),
         pytest.param(
-            pd.IntervalIndex.from_breaks(pd.DatetimeIndex([], tz="Europe/Oslo")),
+            pd.IntervalIndex([], dtype="interval[datetime64[ns, Europe/Oslo], right]"),
             dict(left=[], right=[], dtype="interval[datetime64[ns, Europe/Oslo], right]"),
             id="empty_datetime_timezone",
         ),
@@ -511,7 +514,7 @@ def test_serialize_interval_index(input, expected):
         ),
         pytest.param(
             dict(left=[], right=[], dtype="interval[datetime64[ns, Europe/Oslo], right]"),
-            pd.IntervalIndex.from_breaks(pd.DatetimeIndex([], tz="Europe/Oslo")),
+            pd.IntervalIndex([], dtype="interval[datetime64[ns, Europe/Oslo], right]"),
             id="empty_datetime_timezone",
         ),
         pytest.param(
@@ -612,3 +615,48 @@ def test_serialize_interval_index(input, expected):
 def test_deserialize_interval_index(input, expected):
     result = deserialize_interval_index(input)
     pd.testing.assert_index_equal(result, expected)
+
+
+@pytest.mark.parametrize(
+    "intervals",
+    [
+        pytest.param(
+            pd.IntervalIndex.from_arrays(
+                pd.date_range("2024-01-01 00:00:00", periods=4, freq="1s").as_unit("us"),
+                pd.date_range("2024-01-01 00:00:01", periods=4, freq="1s").as_unit("us"),
+            ),
+            id="continuous_datetime_us",
+        ),
+        pytest.param(
+            pd.IntervalIndex.from_arrays(
+                pd.date_range("2024-01-01 00:00:00", periods=4, freq="1s", tz="Europe/Oslo").as_unit("us"),
+                pd.date_range("2024-01-01 00:00:01", periods=4, freq="1s", tz="Europe/Oslo").as_unit("us"),
+                closed="left",
+            ),
+            id="continuous_datetime_us_timezone",
+        ),
+        pytest.param(
+            pd.IntervalIndex.from_arrays(
+                pd.DatetimeIndex(["2024-01-01 00:00:00", "2024-01-01 00:00:05"], tz="Europe/Oslo").as_unit("us"),
+                pd.DatetimeIndex(["2024-01-01 00:00:01", "2024-01-01 00:00:06"], tz="Europe/Oslo").as_unit("us"),
+                closed="left",
+            ),
+            id="noncontinuous_datetime_us_timezone",
+        ),
+        pytest.param(
+            pd.IntervalIndex.from_arrays(
+                pd.date_range("2024-01-01 00:00:00", periods=3, freq="1s", tz="UTC").as_unit("s"),
+                pd.date_range("2024-01-01 00:00:01", periods=3, freq="1s", tz="UTC").as_unit("s"),
+            ),
+            id="continuous_datetime_s_timezone",
+        ),
+        pytest.param(
+            pd.IntervalIndex([], dtype="interval[datetime64[us, UTC], right]"),
+            id="empty_datetime_us_timezone",
+        ),
+    ],
+)
+def test_serialize_deserialize_interval_index_non_ns_roundtrip(intervals):
+    serialized = serialize_interval_index(intervals)
+    deserialized = deserialize_interval_index(serialized)
+    pd.testing.assert_index_equal(deserialized, intervals)
