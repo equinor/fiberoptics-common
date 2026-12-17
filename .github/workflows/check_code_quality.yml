@@ -130,6 +130,8 @@ jobs:
           poetry run pytest --doctest-modules --verbose --cov=./fiberoptics/common .
 
   test-pandas-2:
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:

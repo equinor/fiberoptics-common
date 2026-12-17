@@ -234,8 +234,8 @@ def serialize_interval_index(intervals: pd.IntervalIndex):
         right = intervals.right
 
         if "datetime" in dtype:
-            left = left.as_unit("ns").asi8
-            right = right.as_unit("ns").asi8
+            left = left.as_unit("ns").asi8.tolist()
+            right = right.as_unit("ns").asi8.tolist()
 
         return dict(left=list(left), right=list(right), dtype=dtype)
 
@@ -307,7 +307,10 @@ def deserialize_interval_index(serialized: dict):
                 start = start.tz_localize("UTC").tz_convert(tz)
                 end = end.tz_localize("UTC").tz_convert(tz)
 
-        return pd.interval_range(start, end, freq=freq, closed=closed)
+        result = pd.interval_range(start, end, freq=freq, closed=closed)
+        if dtype.startswith("datetime") and unit is not None:
+            result = result.astype(serialized["dtype"])
+        return result
 
     def deserialize_arrays():
         left = serialized["left"]

@@ -1,3 +1,5 @@
+import json
+
 import pandas as pd
 import pytest
 from pytest_mock import MockerFixture
@@ -658,5 +660,56 @@ def test_deserialize_interval_index(input, expected):
 )
 def test_serialize_deserialize_interval_index_non_ns_roundtrip(intervals):
     serialized = serialize_interval_index(intervals)
+    json.dumps(serialized)
     deserialized = deserialize_interval_index(serialized)
     pd.testing.assert_index_equal(deserialized, intervals)
+
+
+@pytest.mark.parametrize(
+    "serialized,expected",
+    [
+        pytest.param(
+            dict(
+                start=1704067200_000_000_000,
+                end=1704067204_000_000_000,
+                freq=1_000_000_000,
+                dtype="interval[datetime64[us], right]",
+            ),
+            pd.IntervalIndex.from_arrays(
+                pd.date_range("2024-01-01 00:00:00", periods=4, freq="1s").as_unit("us"),
+                pd.date_range("2024-01-01 00:00:01", periods=4, freq="1s").as_unit("us"),
+            ),
+            id="range_datetime_us",
+        ),
+        pytest.param(
+            dict(
+                start=1704063600_000_000_000,
+                end=1704063604_000_000_000,
+                freq=1_000_000_000,
+                dtype="interval[datetime64[us, Europe/Oslo], left]",
+            ),
+            pd.IntervalIndex.from_arrays(
+                pd.date_range("2024-01-01 00:00:00", periods=4, freq="1s", tz="Europe/Oslo").as_unit("us"),
+                pd.date_range("2024-01-01 00:00:01", periods=4, freq="1s", tz="Europe/Oslo").as_unit("us"),
+                closed="left",
+            ),
+            id="range_datetime_us_timezone",
+        ),
+        pytest.param(
+            dict(
+                start=1704067200_000_000_000,
+                end=1704067203_000_000_000,
+                freq=1_000_000_000,
+                dtype="interval[datetime64[s, UTC], right]",
+            ),
+            pd.IntervalIndex.from_arrays(
+                pd.date_range("2024-01-01 00:00:00", periods=3, freq="1s", tz="UTC").as_unit("s"),
+                pd.date_range("2024-01-01 00:00:01", periods=3, freq="1s", tz="UTC").as_unit("s"),
+            ),
+            id="range_datetime_s_timezone",
+        ),
+    ],
+)
+def test_deserialize_interval_index_non_ns_range(serialized, expected):
+    result = deserialize_interval_index(serialized)
+    pd.testing.assert_index_equal(result, expected)
