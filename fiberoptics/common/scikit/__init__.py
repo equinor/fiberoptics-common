@@ -86,13 +86,13 @@ class MinMax2dScaler(MinMax1dScaler):
     """Overrides methods to apply to 2d data."""
 
     def fit(self, df: pd.DataFrame):
-        return super().fit(df.stack(dropna=False))
+        return super().fit(df.stack(future_stack=True))
 
     def transform(self, df: pd.DataFrame):
-        return super().transform(df.stack(dropna=False)).unstack()
+        return super().transform(df.stack(future_stack=True)).unstack()
 
     def inverse_transform(self, df: pd.DataFrame):
-        return super().inverse_transform(df.stack(dropna=False)).unstack()
+        return super().inverse_transform(df.stack(future_stack=True)).unstack()
 
 
 class RobustScaler(sklearn.preprocessing.RobustScaler):
@@ -140,13 +140,13 @@ class Robust2dScaler(Robust1dScaler):
     """Overrides methods to apply to 2d data."""
 
     def fit(self, df: pd.DataFrame):
-        return super().fit(df.stack(dropna=False))
+        return super().fit(df.stack(future_stack=True))
 
     def transform(self, df: pd.DataFrame):
-        return super().transform(df.stack(dropna=False)).unstack()
+        return super().transform(df.stack(future_stack=True)).unstack()
 
     def inverse_transform(self, df: pd.DataFrame):
-        return super().inverse_transform(df.stack(dropna=False)).unstack()
+        return super().inverse_transform(df.stack(future_stack=True)).unstack()
 
 
 class StandardScaler(sklearn.preprocessing.StandardScaler):
@@ -194,13 +194,13 @@ class Standard2dScaler(Standard1dScaler):
     """Overrides methods to apply to 2d data."""
 
     def fit(self, df: pd.DataFrame):
-        return super().fit(df.stack(dropna=False))
+        return super().fit(df.stack(future_stack=True))
 
     def transform(self, df: pd.DataFrame):
-        return super().transform(df.stack(dropna=False)).unstack()
+        return super().transform(df.stack(future_stack=True)).unstack()
 
     def inverse_transform(self, df: pd.DataFrame):
-        return super().inverse_transform(df.stack(dropna=False)).unstack()
+        return super().inverse_transform(df.stack(future_stack=True)).unstack()
 
 
 @_generic_dataclass

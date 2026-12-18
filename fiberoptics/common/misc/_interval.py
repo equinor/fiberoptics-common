@@ -234,8 +234,8 @@ def serialize_interval_index(intervals: pd.IntervalIndex):
         right = intervals.right
 
         if "datetime" in dtype:
-            left = left.view("int64")
-            right = right.view("int64")
+            left = left.as_unit("ns").asi8.tolist()
+            right = right.as_unit("ns").asi8.tolist()
 
         return dict(left=list(left), right=list(right), dtype=dtype)
 
@@ -283,9 +283,10 @@ def deserialize_interval_index(serialized: dict):
     dtype = match.group(1)
     closed = match.group(2)
 
-    # Try to extract timezone information
-    match = re.match(r"datetime64\[ns, (.+)\]", dtype)
-    tz = match.group(1) if match is not None else None
+    # Try to extract datetime resolution unit and optional timezone information
+    dt_match = re.match(r"datetime64\[(s|ms|us|ns)(?:, (.+))?\]", dtype)
+    unit = dt_match.group(1) if dt_match is not None else None
+    tz = dt_match.group(2) if dt_match is not None else None
 
     def deserialize_range():
         start = serialized["start"]
@@ -297,11 +298,19 @@ def deserialize_interval_index(serialized: dict):
             end = pd.Timestamp(end)
             freq = pd.Timedelta(freq)
 
+            if unit is not None:
+                start = start.as_unit(unit)
+                end = end.as_unit(unit)
+                freq = freq.as_unit(unit)
+
             if tz is not None:
                 start = start.tz_localize("UTC").tz_convert(tz)
                 end = end.tz_localize("UTC").tz_convert(tz)
 
-        return pd.interval_range(start, end, freq=freq, closed=closed)
+        result = pd.interval_range(start, end, freq=freq, closed=closed)
+        if dtype.startswith("datetime") and unit is not None:
+            result = result.astype(serialized["dtype"])
+        return result
 
     def deserialize_arrays():
         left = serialized["left"]
@@ -310,6 +319,10 @@ def deserialize_interval_index(serialized: dict):
         if dtype.startswith("datetime"):
             left = pd.DatetimeIndex(left)
             right = pd.DatetimeIndex(right)
+
+            if unit is not None:
+                left = left.as_unit(unit)
+                right = right.as_unit(unit)
 
             if tz is not None:
                 left = left.tz_localize("UTC").tz_convert(tz)
